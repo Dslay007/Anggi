@@ -516,17 +516,14 @@ function startExperience() {
     setTimeout(initScratch, 500); // delay to ensure layout is ready
     initObserver();
 
-    // Start music — retry if player not ready yet
-    function tryPlayMusic() {
-        if (ytPlayer && ytReady) {
-            ytPlayer.playVideo();
-            document.getElementById('miniPlayer').classList.add('show');
-        } else {
-            // Retry every 500ms until player is ready
-            setTimeout(tryPlayMusic, 500);
-        }
+    // Start music - MUST be synchronous with the click event for mobile
+    if (ytPlayer && ytReady && typeof ytPlayer.playVideo === 'function') {
+        ytPlayer.playVideo();
+        document.getElementById('miniPlayer').classList.add('show');
+    } else {
+        // If not ready, flag it to play as soon as it's ready
+        window.playOnReady = true;
     }
-    tryPlayMusic();
 }
 
 // ===== MUSIC PLAYER (YOUTUBE API) =====
@@ -535,19 +532,24 @@ let ytReady = false;
 
 function onYouTubeIframeAPIReady() {
     ytPlayer = new YT.Player('ytApiPlayer', {
-        height: '1', width: '1',
+        height: '250', width: '250',
         videoId: 'tGv7CUutzqU', // The 1975 - About You
         playerVars: { 
             'autoplay': 0, 
             'controls': 0, 
             'loop': 1, 
             'playlist': 'tGv7CUutzqU',
-            'origin': window.location.origin
+            'origin': window.location.origin,
+            'playsinline': 1
         },
         events: {
             'onReady': (event) => { 
                 ytReady = true; 
                 event.target.setVolume(70); 
+                if (window.playOnReady) {
+                    event.target.playVideo();
+                    document.getElementById('miniPlayer').classList.add('show');
+                }
             },
             'onStateChange': onPlayerStateChange,
             'onError': (event) => {
