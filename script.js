@@ -516,11 +516,17 @@ function startExperience() {
     setTimeout(initScratch, 500); // delay to ensure layout is ready
     initObserver();
 
-    // Start music
-    if (ytPlayer && ytReady) {
-        ytPlayer.playVideo();
-        document.getElementById('miniPlayer').classList.add('show');
+    // Start music — retry if player not ready yet
+    function tryPlayMusic() {
+        if (ytPlayer && ytReady) {
+            ytPlayer.playVideo();
+            document.getElementById('miniPlayer').classList.add('show');
+        } else {
+            // Retry every 500ms until player is ready
+            setTimeout(tryPlayMusic, 500);
+        }
     }
+    tryPlayMusic();
 }
 
 // ===== MUSIC PLAYER (YOUTUBE API) =====
@@ -529,18 +535,24 @@ let ytReady = false;
 
 function onYouTubeIframeAPIReady() {
     ytPlayer = new YT.Player('ytApiPlayer', {
-        host: 'https://www.youtube-nocookie.com',
-        height: '10', width: '10',
-        videoId: 'tGv7CUutzqU', // The 1975 - About You (Lyrics)
+        height: '1', width: '1',
+        videoId: 'tGv7CUutzqU', // The 1975 - About You
         playerVars: { 
             'autoplay': 0, 
             'controls': 0, 
             'loop': 1, 
-            'playlist': 'tGv7CUutzqU'
+            'playlist': 'tGv7CUutzqU',
+            'origin': window.location.origin
         },
         events: {
-            'onReady': () => { ytReady = true; ytPlayer.setVolume(70); },
-            'onStateChange': onPlayerStateChange
+            'onReady': (event) => { 
+                ytReady = true; 
+                event.target.setVolume(70); 
+            },
+            'onStateChange': onPlayerStateChange,
+            'onError': (event) => {
+                console.warn('YT Player Error:', event.data);
+            }
         }
     });
 }
